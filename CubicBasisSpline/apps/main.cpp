@@ -8,8 +8,9 @@
 #include <random>
 #include <utility>
 
-#include "spline_tools/cubic_spline_factors.hpp"
-#include "spline_tools/nav_utils.hpp"
+#include "CubicBasisSpline/csv_parsing.hpp"
+#include "CubicBasisSpline/cubic_spline_factors.hpp"
+#include "CubicBasisSpline/nav_utils.hpp"
 
 int findCtrlPtIdx(const std::vector<double>& vec, double target) {
   auto it = std::upper_bound(vec.begin(), vec.end(), target);
