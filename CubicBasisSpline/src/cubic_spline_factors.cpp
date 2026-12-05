@@ -1,15 +1,11 @@
-#include "spline_tools/cubic_spline_factors.hpp"
+#include "CubicBasisSpline/cubic_spline_factors.hpp"
 
-#include "spline_tools/nav_utils.hpp"
+#include "CubicBasisSpline/nav_utils.hpp"
 
 namespace CubicBasisSpline {
 
 namespace {
 
-// Must match imuFactor():  f_hat = a + kGravSign*g(p) + kCorSign*2*Omega*v
-//                          r_w   = w + kEarthSign*R^T w_e + b_g
-// Groves-consistent values shown. If your imuFactor still has the original signs
-// use kGravSign=+1, kCorSign=-1, kEarthSign=-1.
 constexpr double kGravSign = -1.0, kCorSign = +1.0, kEarthSign = +1.0;
 }  // namespace
 
