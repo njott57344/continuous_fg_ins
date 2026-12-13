@@ -31,7 +31,7 @@ struct SplineEvaluation {
   gtsam::Vector3 lin_vel = gtsam::Vector3::Zero();
   gtsam::Vector3 lin_acc = gtsam::Vector3::Zero();
   gtsam::Vector3 ang_vel = gtsam::Vector3::Zero();
-  double time;
+  double time = 0.0;
 };
 
 struct SplineKnotSet {

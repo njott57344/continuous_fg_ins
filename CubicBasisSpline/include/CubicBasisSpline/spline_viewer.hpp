@@ -12,10 +12,14 @@ namespace CubicBasisSpline {
 
 class SplineViewer {
  public:
-  SplineViewer();
+  SplineViewer(const std::string& rerun_window_name);
   ~SplineViewer();
 
+  bool updateRerunSpline(const std::vector<CubicBasisSpline::SplineEvaluation>& traj);
+
  private:
+  rerun::RecordingStream* rec;
+
 };  // end class Spline Viewer
 }  // end namespace CubicBasisSpline
 #endif

@@ -149,10 +149,38 @@ double evaluateTrajectory(const std::vector<ControlPoint>& knots, const double& 
 
     for (int i = 0; i < num_evals; i++) {
       SplineEvaluation current_state;
-      SplineKnotSet knot_set;
 
       double current_time = time[i];
-      int idx_i = findCtrlPtIdx(ctrl_pt_times, current_time);
+
+      /*
+      we need to add protection for selecting a time where we dont
+      have 2 control points before and 2 control points after the current time.
+      My current idea for this is to just say the evaluation time has to be
+      */
+
+      bool valid = current_time > ctrl_pt_times[1] &&
+                   current_time < ctrl_pt_times[num_ctrl_pts - 1];  // think this should do it...
+
+      if (valid) {
+        SplineKnotSet knot_set;
+
+        int idx_i = findCtrlPtIdx(ctrl_pt_times, current_time);
+        int idx_im1 = idx_i - 1;
+        int idx_ip1 = idx_i + 1;
+        int idx_ip2 = idx_i + 2;
+
+        knot_set.T_im1 = knots[idx_im1].T;
+        knot_set.T_i = knots[idx_i].T;
+        knot_set.T_ip1 = knots[idx_ip1].T;
+        knot_set.T_ip2 = knots[idx_ip2].T;
+
+        knot_set.u = (current_time - knots[idx_i].time);
+        knot_set.dT = dT_knots;
+
+        evaluateCubicBSpline(knot_set, current_state);
+      }
+
+      traj.push_back(current_state);
     }
 
     return 1;
