@@ -23,7 +23,9 @@ option(BUILD_VIEWER  "Include rerun viewer and make the bspline viewer" OFF)
 add_library(${PROJECT_NAME}
   src/cubic_spline_factors.cpp
   src/nav_utils.cpp
+  src/spline_viewer.cpp
 )
+
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
 
 target_include_directories(${PROJECT_NAME}
@@ -45,11 +47,10 @@ if(BUILD_EXAMPLE)
 
   add_executable(solveBasisSpline apps/main.cpp)
   target_link_libraries(solveBasisSpline PRIVATE ${PROJECT_NAME}::${PROJECT_NAME})
-endif()
 
-if(BUILD_VIEWER)
+  message(STATUS "Building Re-RUN SDK and Spline Viewer")
+  message(STATUS "Building Example Executable")
 
-  message(STATUS "Building Re-RUN SDK and cubic b spline viewer")
   include(FetchContent)
   FetchContent_Declare(
       rerun_sdk
@@ -57,6 +58,29 @@ if(BUILD_VIEWER)
   )
   FetchContent_MakeAvailable(rerun_sdk)
 
+  
+  target_link_libraries(${PROJECT_NAME}
+  PUBLIC
+    rerun_sdk
+  )
+
+endif()
+
+if(BUILD_VIEWER AND NOT BUILD_EXAMPLE)
+
+  message(STATUS "Building Re-RUN SDK and Spline Viewer")
+  
+  include(FetchContent)
+  FetchContent_Declare(
+      rerun_sdk
+      URL https://github.com/rerun-io/rerun/releases/latest/download/rerun_cpp_sdk.zip
+  )
+  FetchContent_MakeAvailable(rerun_sdk)
+
+  target_link_libraries(${PROJECT_NAME}
+  PUBLIC
+    rerun_sdk
+)
 
 endif()
 

@@ -31,9 +31,8 @@ struct SplineEvaluation {
   gtsam::Vector3 lin_vel = gtsam::Vector3::Zero();
   gtsam::Vector3 lin_acc = gtsam::Vector3::Zero();
   gtsam::Vector3 ang_vel = gtsam::Vector3::Zero();
+  double time;
 };
-
-Eigen::Matrix<double, 4, 3> calculateWeights(double u);
 
 struct SplineKnotSet {
   gtsam::Pose3 T_im1;
@@ -42,6 +41,11 @@ struct SplineKnotSet {
   gtsam::Pose3 T_ip2;
   double u;
   double dT;
+};
+
+struct ControlPoint {
+  gtsam::Pose3 T;
+  double time;
 };
 
 struct BiasEvaluation {
@@ -61,6 +65,8 @@ struct FullBiasSet {
   BiasKnotSet knots_b_a;
   double u;
 };
+
+Eigen::Matrix<double, 4, 3> calculateWeights(double u);
 
 bool gnssFactor(SplineKnotSet& ctrl_pts, const gtsam::Point3& pos, const gtsam::Vector3& vel,
                 const gtsam::Vector3& l_a, gtsam::Point3& residual_pos,

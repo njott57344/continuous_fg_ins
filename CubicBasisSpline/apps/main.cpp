@@ -11,93 +11,22 @@
 #include "CubicBasisSpline/csv_parsing.hpp"
 #include "CubicBasisSpline/cubic_spline_factors.hpp"
 #include "CubicBasisSpline/nav_utils.hpp"
-
-int findCtrlPtIdx(const std::vector<double>& vec, double target) {
-  auto it = std::upper_bound(vec.begin(), vec.end(), target);
-  return static_cast<int>(std::distance(vec.begin(), it)) - 1;
-}
-
-void checkJacobians() {
-  using namespace CubicBasisSpline;
-  std::mt19937 rng(0);
-  std::normal_distribution<double> n(0.0, 1.0);
-  auto v3 = [&](double s) { return gtsam::Vector3(s * n(rng), s * n(rng), s * n(rng)); };
-
-  gtsam::Rot3 Rb = gtsam::Rot3::Expmap(v3(1.0));
-  std::array<gtsam::Pose3, 4> T;
-  for (int k = 0; k < 4; k++)
-    T[k] = gtsam::Pose3(
-        Rb * gtsam::Rot3::Expmap(v3(0.1)),
-        gtsam::Point3(4.2e5, -5.36e6, 3.44e6) + gtsam::Point3(3.0 * k, 0.5 * k, 0.2 * k) + v3(0.1));
-  std::array<gtsam::Vector6, 4> b;
-  for (auto& x : b) x << v3(0.05), v3(0.005);
-
-  const double dT = 0.2, u = 0.37;
-  auto noise = gtsam::noiseModel::Isotropic::Sigma(6, 1.0);
-  const gtsam::Vector3 l(1.54, -0.0751, -0.473);
-  auto key = [](char c, int i) { return gtsam::Symbol(c, i); };
-
-  auto report = [](const char* name, int k, const gtsam::Matrix& Ha, const gtsam::Matrix& Hn) {
-    std::cout << name << " knot " << k << ": rel err "
-              << (Ha - Hn).cwiseAbs().maxCoeff() / Hn.cwiseAbs().maxCoeff() << "\n";
-  };
-
-  // GNSS
-  CubicGnssFactor gf(key('T', 0), key('T', 1), key('T', 2), key('T', 3), T[1].translation(),
-                     v3(10.0), l, u, dT, noise);
-  std::array<gtsam::Matrix, 4> Ha;
-  gf.evaluateError(T[0], T[1], T[2], T[3], &Ha[0], &Ha[1], &Ha[2], &Ha[3]);
-  auto fg = [&](const gtsam::Pose3& a, const gtsam::Pose3& b_, const gtsam::Pose3& c,
-                const gtsam::Pose3& d) { return gf.evaluateError(a, b_, c, d); };
-  using P = gtsam::Pose3;
-  using Vd = gtsam::Vector;
-  report("gnss", 0, Ha[0],
-         gtsam::numericalDerivative41<Vd, P, P, P, P>(fg, T[0], T[1], T[2], T[3], 1e-6));
-  report("gnss", 1, Ha[1],
-         gtsam::numericalDerivative42<Vd, P, P, P, P>(fg, T[0], T[1], T[2], T[3], 1e-6));
-  report("gnss", 2, Ha[2],
-         gtsam::numericalDerivative43<Vd, P, P, P, P>(fg, T[0], T[1], T[2], T[3], 1e-6));
-  report("gnss", 3, Ha[3],
-         gtsam::numericalDerivative44<Vd, P, P, P, P>(fg, T[0], T[1], T[2], T[3], 1e-6));
-
-  // IMU (pose blocks; bias fixed)
-  CubicImuFactor imf(key('T', 0), key('T', 1), key('T', 2), key('T', 3), key('b', 0), key('b', 1),
-                     key('b', 2), key('b', 3), v3(0.01), gtsam::Vector3(0, 0, -9.8), u, dT, 0.4,
-                     noise);
-  imf.evaluateError(T[0], T[1], T[2], T[3], b[0], b[1], b[2], b[3], &Ha[0], &Ha[1], &Ha[2], &Ha[3]);
-  auto fi = [&](const gtsam::Pose3& a, const gtsam::Pose3& b_, const gtsam::Pose3& c,
-                const gtsam::Pose3& d) {
-    return imf.evaluateError(a, b_, c, d, b[0], b[1], b[2], b[3]);
-  };
-  report("imu", 0, Ha[0],
-         gtsam::numericalDerivative41<Vd, P, P, P, P>(fi, T[0], T[1], T[2], T[3], 1e-6));
-  report("imu", 1, Ha[1],
-         gtsam::numericalDerivative42<Vd, P, P, P, P>(fi, T[0], T[1], T[2], T[3], 1e-6));
-  report("imu", 2, Ha[2],
-         gtsam::numericalDerivative43<Vd, P, P, P, P>(fi, T[0], T[1], T[2], T[3], 1e-6));
-  report("imu", 3, Ha[3],
-         gtsam::numericalDerivative44<Vd, P, P, P, P>(fi, T[0], T[1], T[2], T[3], 1e-6));
-}
+#include "CubicBasisSpline/spline_viewer.hpp"
 
 // TODO: robust noise model
 
 int main() {
-  // gemini script testing a random toy example
-  // CubicBasisSpline::testGnssTrajectory();
-
   /*
   I have merged pos,vel at putnam, we will test first on just gnss at putnam,
   then bring in the IMU
   */
 
-  // checkJacobians();
-
   std::string gnss_a_merged =
-      "/home/njo0004/data/lagunaseca_8_31_run2/lagunaseca_8_31_run2_0/"
+      "/home/njo0004/atr_data/lagunaseca/lagunaseca_830_run1_0/"
       "navigation_merged_rcvr_a.csv";
 
   std::string gnss_b_merged =
-      "/home/njo0004/data/lagunaseca_8_31_run2/lagunaseca_8_31_run2_0/"
+      "/home/njo0004/atr_data/lagunaseca/lagunaseca_830_run1_0/"
       "navigation_merged_rcvr_b.csv";
 
   std::vector<CubicBasisSpline::OdometryMeasurement> rcvr_a =
@@ -107,10 +36,10 @@ int main() {
       CubicBasisSpline::readOdometryCsv(gnss_b_merged);
 
   std::string imu_a_file =
-      "/home/njo0004/data/lagunaseca_8_31_run2/lagunaseca_8_31_run2_0/"
+      "/home/njo0004/atr_data/lagunaseca/lagunaseca_830_run1_0/"
       "sensors_novatel_a_imu_data_raw.csv";
   std::string imu_b_file =
-      "/home/njo0004/data/lagunaseca_8_31_run2/lagunaseca_8_31_run2_0/"
+      "/home/njo0004/atr_data/lagunaseca/lagunaseca_830_run1_0/"
       "sensors_novatel_b_imu_data_raw.csv";
 
   std::vector<CubicBasisSpline::ImuMeasurement> imu_a = CubicBasisSpline::readImuCsv(imu_a_file);
@@ -134,7 +63,7 @@ int main() {
   gtsam::Values initial_values;
 
   // pose b spline
-  double dT = 1.0 / 10.0;  // 5 Hz knot spacing
+  double dT = 1.0 / 10.0;  // spline temporal spacing
 
   /*
     We need 2 control points before the first timestamp
@@ -259,7 +188,7 @@ int main() {
     if (t_meas < start_time_a || t_meas >= stop_time_a) continue;
 
     // indices for keys for graph
-    int idx_t = findCtrlPtIdx(ctrl_pt_times, t_meas);
+    int idx_t = CubicBasisSpline::findCtrlPtIdx(ctrl_pt_times, t_meas);
     int idx_tm1 = idx_t - 1;
     int idx_tp1 = idx_t + 1;
     int idx_tp2 = idx_t + 2;
@@ -323,7 +252,7 @@ int main() {
     if (t_meas < start_time_a || t_meas >= stop_time_a) continue;
 
     // indices for keys for graph
-    int idx_t = findCtrlPtIdx(ctrl_pt_times, t_meas);
+    int idx_t = CubicBasisSpline::findCtrlPtIdx(ctrl_pt_times, t_meas);
     int idx_tm1 = idx_t - 1;
     int idx_tp1 = idx_t + 1;
     int idx_tp2 = idx_t + 2;
@@ -385,10 +314,10 @@ int main() {
     gtsam::Vector3 w_ib_b{imu.w_y, imu.w_x, -imu.w_z};
     gtsam::Vector3 f_ib_b{imu.f_y, imu.f_x, -imu.f_z};
 
-    int ip = findCtrlPtIdx(ctrl_pt_times, t);
+    int ip = CubicBasisSpline::findCtrlPtIdx(ctrl_pt_times, t);
     double u_p = (t - ctrl_pt_times[ip]) / dT;
 
-    int ib = findCtrlPtIdx(bias_times, t);
+    int ib = CubicBasisSpline::findCtrlPtIdx(bias_times, t);
     double u_b = (t - bias_times[ib]) / dT_bias;
 
     windows[{ip, ib}].push_back(std::make_shared<CubicBasisSpline::CubicImuFactor>(

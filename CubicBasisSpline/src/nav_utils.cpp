@@ -115,4 +115,51 @@ Eigen::Vector3d ecefSomiglianaGravity(const Eigen::Vector3d& ecef_pos) {
   return ecef_gravity;
 }
 
+int findCtrlPtIdx(const std::vector<double>& vec, double target) {
+  auto it = std::upper_bound(vec.begin(), vec.end(), target);
+  return static_cast<int>(std::distance(vec.begin(), it)) - 1;
+}
+
+double evaluateTrajectory(const std::vector<ControlPoint>& knots, const double& dT,
+                          const double& t_start, const double& t_stop,
+                          std::vector<SplineEvaluation>& traj) {
+  try {
+    traj.clear();
+
+    std::vector<double> ctrl_pt_times;
+    int num_ctrl_pts = knots.size();
+    double dT_knots = 0.0;
+
+    // vector of all the times for our control points
+    // (I am sure there is a better way to do this
+    // but rip me I'm in an airport rn)
+    for (int i = 0; i < num_ctrl_pts; i++) {
+      ctrl_pt_times.push_back(knots[i].time);
+
+      if (i > 0) {
+        dT_knots += (ctrl_pt_times[i] - ctrl_pt_times[i - 1]);
+      }
+    }
+
+    dT_knots = dT_knots / static_cast<double>(num_ctrl_pts);
+
+    int num_evals = static_cast<int>(std::floor((t_stop - t_start) / dT));
+
+    Eigen::VectorXd time = Eigen::VectorXd::LinSpaced(num_evals, t_start, t_stop);
+
+    for (int i = 0; i < num_evals; i++) {
+      SplineEvaluation current_state;
+      SplineKnotSet knot_set;
+
+      double current_time = time[i];
+      int idx_i = findCtrlPtIdx(ctrl_pt_times, current_time);
+    }
+
+    return 1;
+  } catch (std::exception& e) {
+    std::cout << e.what() << std::endl;
+    return 0;
+  }
+}
+
 }  // namespace CubicBasisSpline

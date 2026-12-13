@@ -1,6 +1,7 @@
 #ifndef NAV_UTILS_HPP
 #define NAV_UTILS_HPP
 
+#include "CubicBasisSpline/cubic_spline_factors.hpp"
 #include "cmath"
 #include "eigen3/Eigen/Core"
 #include "eigen3/Eigen/Dense"
@@ -35,6 +36,12 @@ Eigen::Matrix3d rotateLLaToEcef(const Eigen::Vector3d& lla, const Eigen::Matrix3
 Eigen::Vector3d ecefSomiglianaGravity(const Eigen::Vector3d& ecef_pos);
 
 double transverseRadiusOfCurvature(const double& lat);
+
+int findCtrlPtIdx(const std::vector<double>& vec, double target);
+
+double evaluateTrajectory(const std::vector<ControlPoint>& knots, const double& dT,
+                          const double& t_start, const double& t_stop,
+                          std::vector<SplineEvaluation>& traj);
 
 }  // namespace CubicBasisSpline
 #endif
