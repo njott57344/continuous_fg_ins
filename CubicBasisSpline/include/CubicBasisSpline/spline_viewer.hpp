@@ -20,6 +20,9 @@ class SplineViewer {
  private:
   rerun::RecordingStream* rec;
 
+  rerun::Transform3D gtsamToReRun(const gtsam::Pose3& gtsam_pose);
+
 };  // end class Spline Viewer
+
 }  // end namespace CubicBasisSpline
 #endif
