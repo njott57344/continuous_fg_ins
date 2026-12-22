@@ -1,0 +1,41 @@
+{
+    "version": 4,
+    "configurePresets": [
+        {
+            "name": "base",
+            "displayName": "Library Base",
+            "description": "Baseline library build: B-Spline Factors, nav utils, spline evaluation",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                "BUILD_EXAMPLE": "OFF",
+                "BUILD_VIEWER": "OFF",
+                "BUILD_SPLINE_IO": "OFF"
+            }
+        },
+        {
+            "name": "full",
+            "displayName": "Library Full",
+            "description": "Full library build with Example, Viewer, and Spline_IO",
+            "inherits": "base",
+            "cacheVariables": {
+                "BUILD_EXAMPLE": "ON",
+                "BUILD_VIEWER": "ON",
+                "BUILD_SPLINE_IO": "ON"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "base",
+            "configurePreset": "base",
+            "jobs": 8
+        },
+        {
+            "name": "full",
+            "configurePreset": "full",
+            "jobs": 8
+        }
+    ]
+}

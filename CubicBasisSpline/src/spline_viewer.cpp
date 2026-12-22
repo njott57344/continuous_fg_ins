@@ -4,15 +4,15 @@ namespace CubicBasisSpline {
 
 SplineViewer::SplineViewer(const std::string& rerun_window_name) {
   rec = new rerun::RecordingStream(rerun_window_name);
-  rec.spawn().exit_on_failure();
+  rec->spawn().exit_on_failure();
+
+  rerun_spline_.clear();
 }
 
 SplineViewer::~SplineViewer() {}
 
 bool SplineViewer::updateRerunSpline(const std::vector<CubicBasisSpline::SplineEvaluation>& traj) {
   try {
-    std::vector<rerun::Transform3D> rerun_spline;
-
     int num_poses = traj.size();
 
     for (int i = 0; i < num_poses; i++) {
@@ -22,7 +22,7 @@ bool SplineViewer::updateRerunSpline(const std::vector<CubicBasisSpline::SplineE
       gtsam::Pose3 spline_pose(spline_orient, spline_pos);
 
       rerun::Transform3D rerun_pose = gtsamToReRun(spline_pose);
-      rerun_spline.emplace_back(rerun_pose);
+      rerun_spline_.push_back(rerun_pose);
     }
 
     return 1;

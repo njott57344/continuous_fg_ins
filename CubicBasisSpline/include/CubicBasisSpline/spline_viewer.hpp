@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "cubic_spline_factors.hpp"
-#include "nav_utils.hpp"
 
 namespace CubicBasisSpline {
 
@@ -18,6 +17,8 @@ class SplineViewer {
   bool updateRerunSpline(const std::vector<CubicBasisSpline::SplineEvaluation>& traj);
 
  private:
+  std::vector<rerun::Transform3D> rerun_spline_;
+
   rerun::RecordingStream* rec;
 
   rerun::Transform3D gtsamToReRun(const gtsam::Pose3& gtsam_pose);
