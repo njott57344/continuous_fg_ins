@@ -12,13 +12,14 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+include(FetchContent)
 
 find_package(Eigen3 3.4 REQUIRED)
 find_package(GTSAM REQUIRED)
 
-option(BUILD_EXAMPLE "Include CSV parser in library and build main executable" OFF)
-
-option(BUILD_VIEWER  "Include rerun viewer and make the bspline viewer" OFF)
+option(BUILD_EXAMPLE "Build main executable" OFF)
+option(BUILD_VIEWER "Include rerun viewer and make the bspline viewer" OFF)
+option(BUILD_SPLINE_IO "Include MCAP Parsing for ROS2 Bags" OFF)
 
 add_library(${PROJECT_NAME}
   src/cubic_spline_factors.cpp
@@ -40,48 +41,45 @@ target_link_libraries(${PROJECT_NAME}
     gtsam
 )
 
-if(BUILD_EXAMPLE)
-  target_sources(${PROJECT_NAME} PRIVATE src/csv_parsing.cpp)
-  
-  target_compile_definitions(${PROJECT_NAME} PUBLIC CUBIC_BASIS_SPLINE_HAS_CSV_PARSER)
-
-  add_executable(solveBasisSpline apps/main.cpp)
-  target_link_libraries(solveBasisSpline PRIVATE ${PROJECT_NAME}::${PROJECT_NAME})
-
+if(BUILD_VIEWER OR BUILD_EXAMPLE)
   message(STATUS "Building Re-RUN SDK and Spline Viewer")
-  message(STATUS "Building Example Executable")
-
-  include(FetchContent)
   FetchContent_Declare(
-      rerun_sdk
-      URL https://github.com/rerun-io/rerun/releases/latest/download/rerun_cpp_sdk.zip
+    rerun_sdk
+    URL https://github.com/rerun-io/rerun/releases/latest/download/rerun_cpp_sdk.zip
   )
   FetchContent_MakeAvailable(rerun_sdk)
 
-  
   target_link_libraries(${PROJECT_NAME}
-  PUBLIC
-    rerun_sdk
+    PUBLIC
+      rerun_sdk
   )
-
 endif()
 
-if(BUILD_VIEWER AND NOT BUILD_EXAMPLE)
+if(BUILD_EXAMPLE)
+  message(STATUS "Building Example Executable")
 
-  message(STATUS "Building Re-RUN SDK and Spline Viewer")
-  
-  include(FetchContent)
+  add_executable(solveSpline apps/bspline_solver.cpp)
+  target_link_libraries(solveSpline PRIVATE ${PROJECT_NAME}::${PROJECT_NAME})
+endif()
+
+if(BUILD_SPLINE_IO)
   FetchContent_Declare(
-      rerun_sdk
-      URL https://github.com/rerun-io/rerun/releases/latest/download/rerun_cpp_sdk.zip
+    mcap
+    GIT_REPOSITORY https://github.com/foxglove/mcap.git
+    GIT_TAG main
+    GIT_SHALLOW TRUE
   )
-  FetchContent_MakeAvailable(rerun_sdk)
+  FetchContent_Populate(mcap)
 
-  target_link_libraries(${PROJECT_NAME}
-  PUBLIC
-    rerun_sdk
-)
-
+  target_sources(${PROJECT_NAME} PRIVATE src/spline_io.cpp)
+  target_include_directories(${PROJECT_NAME}
+    PRIVATE
+      ${mcap_SOURCE_DIR}/cpp/mcap/include
+  )
+  target_compile_definitions(${PROJECT_NAME}
+    PUBLIC
+      CUBIC_BASIS_SPLINE_HAS_MCAP_IO
+  )
 endif()
 
 install(TARGETS ${PROJECT_NAME}
