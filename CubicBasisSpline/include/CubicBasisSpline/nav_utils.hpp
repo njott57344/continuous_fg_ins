@@ -29,7 +29,13 @@ const double Rp = 6356752.31425;  // WGS84 polar radius [m]
 const double A = 6378137.0;
 
 Eigen::Vector3d lla2Ecef(const Eigen::Vector3d& lla);
+Eigen::Vector3d Ecef2lla(const Eigen::Vector3d& ecef);
+Eigen::Matrix3d llaRotationMatrix(const Eigen::Vector3d& lla);
+
 Eigen::Vector3d lla2EcefVel(const Eigen::Vector3d& v_ned, const Eigen::Vector3d& lla);
+
+Eigen::Vector3d Ecef2Enu(const Eigen::Vector3d& pos, const Eigen::Vector3d& origin);
+Eigen::Matrix3d Ecef2EnuDCM(const Eigen::Matrix3d& C_be, const Eigen::Vector3d& lla_pos);
 
 Eigen::Matrix3d rotateLLaToEcef(const Eigen::Vector3d& lla, const Eigen::Matrix3d& Rlla);
 

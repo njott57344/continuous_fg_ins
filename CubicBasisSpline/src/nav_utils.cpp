@@ -48,6 +48,70 @@ Eigen::Matrix3d rotateLLaToEcef(const Eigen::Vector3d& lla, const Eigen::Matrix3
   return Recef;
 }
 
+Eigen::Vector3d Ecef2lla(const Eigen::Vector3d& ecef) {
+  const double x = ecef.x();
+  const double y = ecef.y();
+  const double z = ecef.z();
+
+  const double p = std::hypot(x, y);
+  const double lon = std::atan2(y, x);
+
+  if (p < 1e-12) {
+    const double lat = (z >= 0.0) ? (gps_pi / 2.0) : (-gps_pi / 2.0);
+    const double alt = std::abs(z) - Rp;
+    return Eigen::Vector3d(lat, 0.0, alt);
+  }
+
+  const double ep2 = (Ro * Ro - Rp * Rp) / (Rp * Rp);
+
+  const double theta = std::atan2(z * Ro, p * Rp);
+  const double sin_theta = std::sin(theta);
+  const double cos_theta = std::cos(theta);
+
+  const double lat = std::atan2(z + ep2 * Rp * sin_theta * sin_theta * sin_theta,
+                                p - e2 * Ro * cos_theta * cos_theta * cos_theta);
+
+  const double sin_lat = std::sin(lat);
+  const double cos_lat = std::cos(lat);
+
+  const double R_E = Ro / std::sqrt(1.0 - e2 * sin_lat * sin_lat);
+
+  double alt = 0.0;
+  if (std::abs(cos_lat) > std::abs(sin_lat)) {
+    alt = (p / cos_lat) - R_E;
+  } else {
+    alt = (z / sin_lat) - R_E * (1.0 - e2);
+  }
+
+  return Eigen::Vector3d(lat, lon, alt);
+}
+
+Eigen::Matrix3d llaRotationMatrix(const Eigen::Vector3d& lla) {
+  const double sin_lat = std::sin(lla[0]);
+  const double cos_lat = std::cos(lla[0]);
+  const double sin_lon = std::sin(lla[1]);
+  const double cos_lon = std::cos(lla[1]);
+
+  Eigen::Matrix3d R;
+  R << -sin_lon, cos_lon, 0.0, -sin_lat * cos_lon, -sin_lat * sin_lon, cos_lat, cos_lat * cos_lon,
+      cos_lat * sin_lon, sin_lat;
+  return R;
+}
+
+Eigen::Vector3d Ecef2Enu(const Eigen::Vector3d& pos, const Eigen::Vector3d& origin) {
+  Eigen::Vector3d rel_pos = pos - origin;
+  Eigen::Vector3d ref_lla = Ecef2lla(origin);
+  Eigen::Matrix3d ecef_to_enu_R = llaRotationMatrix(ref_lla);
+
+  return ecef_to_enu_R * rel_pos;
+}
+
+Eigen::Matrix3d Ecef2EnuDCM(const Eigen::Matrix3d& C_be, const Eigen::Vector3d& lla_pos) {
+  Eigen::Matrix3d R_ecef_enu = llaRotationMatrix(lla_pos);
+
+  return R_ecef_enu * C_be;
+}
+
 Eigen::Vector3d lla2EcefVel(const Eigen::Vector3d& v_ned, const Eigen::Vector3d& lla) {
   Eigen::Matrix3d C = Eigen::Matrix3d::Identity();
 
