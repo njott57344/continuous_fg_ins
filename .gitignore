@@ -1,6 +1,5 @@
 build
 .vscode
-apps
 *.g2o
 *.txt
 *.csv
