@@ -72,7 +72,7 @@ rerun::Transform3D SplineViewer::gtsamToReRun(const gtsam::Pose3& gtsam_pose) {
   const gtsam::Point3& t = gtsam_pose.translation();
   const gtsam::Quaternion& q = gtsam_pose.rotation().toQuaternion();
 
-  gtsam::Point3 enu_pos = Ecef2Enu(t, origin_);
+  gtsam::Point3 enu_pos = PosEcef2Enu(t, origin_);
 
   rerun::Transform3D rerun_pose;
 

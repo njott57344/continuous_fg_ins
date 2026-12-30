@@ -2,34 +2,11 @@
 
 namespace CubicBasisSpline {
 
-Eigen::Vector3d lla2Ecef(const Eigen::Vector3d& lla) {
-  // see groves 2.112
-  double lat, lon, alt;
-  double x, y, z;
-  Eigen::Vector3d ecef;
+Eigen::Matrix3d dcmLla2Ecef(const Eigen::Vector3d& lla) {
+  double lat = lla[0];
+  double lon = lla[1];
 
-  lat = lla(0) * M_PI / 180.0;
-  lon = lla(1) * M_PI / 180.0;
-  alt = lla(2);
-
-  double Re = transverseRadiusOfCurvature(lat);
-
-  x = (Re + alt) * std::cos(lat) * std::cos(lon);
-  y = (Re + alt) * std::cos(lat) * std::sin(lon);
-  z = ((1 - CubicBasisSpline::e2) * Re + alt) * sin(lat);
-
-  ecef << x, y, z;
-  return ecef;
-}
-
-Eigen::Matrix3d rotateLLaToEcef(const Eigen::Vector3d& lla, const Eigen::Matrix3d& Rlla) {
-  Eigen::Matrix3d Recef;                            // output covariance matrix
-  Eigen::Matrix3d C = Eigen::Matrix3d::Identity();  // lla to ecef rotation matrix
-
-  double lat, lon;
-
-  lat = lla(0) * M_PI / 180.0;
-  lon = lla(1) * M_PI / 180.0;
+  Eigen::Matrix3d C;
 
   C(0, 0) = -std::sin(lat) * std::cos(lon);
   C(0, 1) = -std::sin(lon);
@@ -43,12 +20,20 @@ Eigen::Matrix3d rotateLLaToEcef(const Eigen::Vector3d& lla, const Eigen::Matrix3
   C(2, 1) = 0;
   C(2, 2) = -std::sin(lat);
 
-  Recef = C * Rlla * C.transpose();
-
-  return Recef;
+  return C;
 }
 
-Eigen::Vector3d Ecef2lla(const Eigen::Vector3d& ecef) {
+Eigen::Vector3d Ned2Enu(const Eigen::Vector3d& ned) {
+  Eigen::Vector3d enu{ned[1], ned[0], -ned[2]};
+  return enu;
+}
+
+Eigen::Vector3d Enu2Ned(const Eigen::Vector3d& enu) {
+  Eigen::Vector3d ned{enu[1], enu[0], enu[2]};
+  return ned;
+}
+
+Eigen::Vector3d PosEcef2Lla(const Eigen::Vector3d& ecef) {
   const double x = ecef.x();
   const double y = ecef.y();
   const double z = ecef.z();
@@ -86,39 +71,114 @@ Eigen::Vector3d Ecef2lla(const Eigen::Vector3d& ecef) {
   return Eigen::Vector3d(lat, lon, alt);
 }
 
-Eigen::Matrix3d llaRotationMatrix(const Eigen::Vector3d& lla) {
-  const double sin_lat = std::sin(lla[0]);
-  const double cos_lat = std::cos(lla[0]);
-  const double sin_lon = std::sin(lla[1]);
-  const double cos_lon = std::cos(lla[1]);
+Eigen::Vector3d VelEcef2Ned(const Eigen::Vector3d& ecef, const Eigen::Vector3d& origin) {
+  Eigen::Matrix3d C_ne = dcmLla2Ecef(origin);
 
-  Eigen::Matrix3d R;
-  R << -sin_lon, cos_lon, 0.0, -sin_lat * cos_lon, -sin_lat * sin_lon, cos_lat, cos_lat * cos_lon,
-      cos_lat * sin_lon, sin_lat;
-  return R;
+  return C_ne.transpose() * ecef;
 }
 
-Eigen::Vector3d Ecef2Enu(const Eigen::Vector3d& pos, const Eigen::Vector3d& origin) {
-  Eigen::Vector3d rel_pos = pos - origin;
-  Eigen::Vector3d ref_lla = Ecef2lla(origin);
-  Eigen::Matrix3d ecef_to_enu_R = llaRotationMatrix(ref_lla);
-
-  return ecef_to_enu_R * rel_pos;
+Eigen::Vector3d VelEcef2Enu(const Eigen::Vector3d& ecef, const Eigen::Vector3d& origin) {
+  Eigen::Matrix3d C_ne = dcmLla2Ecef(origin);
+  Eigen::Vector3d V_ned = C_ne.transpose() * ecef;
+  return Ned2Enu(V_ned);
 }
 
-Eigen::Matrix3d Ecef2EnuDCM(const Eigen::Matrix3d& C_be, const Eigen::Vector3d& lla_pos) {
-  Eigen::Matrix3d R_ecef_enu = llaRotationMatrix(lla_pos);
+Eigen::Vector3d PosLla2Ecef(const Eigen::Vector3d& lla) {
+  // see groves 2.112
+  double lat, lon, alt;
+  double x, y, z;
+  Eigen::Vector3d ecef;
 
-  return R_ecef_enu * C_be;
+  lat = lla(0) * M_PI / 180.0;
+  lon = lla(1) * M_PI / 180.0;
+  alt = lla(2);
+
+  double Re = transverseRadiusOfCurvature(lat);
+
+  x = (Re + alt) * std::cos(lat) * std::cos(lon);
+  y = (Re + alt) * std::cos(lat) * std::sin(lon);
+  z = ((1 - CubicBasisSpline::e2) * Re + alt) * sin(lat);
+
+  ecef << x, y, z;
+  return ecef;
 }
 
-Eigen::Vector3d lla2EcefVel(const Eigen::Vector3d& v_ned, const Eigen::Vector3d& lla) {
-  Eigen::Matrix3d C = Eigen::Matrix3d::Identity();
+Eigen::Vector3d VelNed2Ecef(const Eigen::Vector3d& v_ned, const Eigen::Vector3d& origin) {
+  Eigen::Matrix3d C = dcmLla2Ecef(origin);
+
+  return C * v_ned;
+}
+
+Eigen::Vector3d VelEnu2Ecef(const Eigen::Vector3d& v_enu, const Eigen::Vector3d& origin) {
+  Eigen::Matrix3d C = dcmLla2Ecef(origin);
+
+  Eigen::Vector3d v_ned = Enu2Ned(v_enu);
+
+  return C * v_ned;
+}
+
+Eigen::Vector3d PosEcef2Ned(const Eigen::Vector3d& ecef, const Eigen::Vector3d& origin) {
+  Eigen::Vector3d ecef_ref = PosLla2Ecef(origin);
+  Eigen::Vector3d ecef_rpv = ecef - ecef_ref;
+  Eigen::Matrix3d C_ne = dcmLla2Ecef(origin);
+
+  return C_ne.transpose() * ecef_rpv;
+}
+
+Eigen::Vector3d PosEcef2Enu(const Eigen::Vector3d& ecef, const Eigen::Vector3d& origin) {
+  Eigen::Vector3d ecef_ref = PosLla2Ecef(origin);
+  Eigen::Vector3d ecef_rpv = ecef - ecef_ref;
+  Eigen::Matrix3d C_ne = dcmLla2Ecef(origin);
+  Eigen::Vector3d ned_pos = C_ne.transpose() * ecef_rpv;
+
+  return Ned2Enu(ned_pos);
+}
+
+Eigen::Vector3d PosNed2Ecef(const Eigen::Vector3d& ned, const Eigen::Vector3d& origin) {
+  Eigen::Matrix3d C_ne = dcmLla2Ecef(origin);
+  Eigen::Vector3d ecef_ref = PosLla2Ecef(origin);
+
+  Eigen::Vector3d ecef_rpv = C_ne * ned;
+
+  return ecef_rpv + ecef_ref;
+}
+
+Eigen::Vector3d PosEnu2Ecef(const Eigen::Vector3d& enu, const Eigen::Vector3d& origin) {
+  Eigen::Vector3d ned = Enu2Ned(enu);
+
+  return PosNed2Ecef(ned, origin);
+}
+
+Eigen::Vector3d PosNed2Lla(const Eigen::Vector3d& ned, const Eigen::Vector3d& origin) {
+  Eigen::Vector3d ecef_pos = PosNed2Ecef(ned, origin);
+  return PosEcef2Lla(ecef_pos);
+}
+
+Eigen::Vector3d PosEnu2Lla(const Eigen::Vector3d& enu, const Eigen::Vector3d& origin) {
+  Eigen::Vector3d ecef_pos = PosEnu2Ecef(enu, origin);
+  return PosEcef2Lla(ecef_pos);
+}
+
+Eigen::Vector3d PosLla2Ned(const Eigen::Vector3d& lla, const Eigen::Vector3d& origin) {
+  Eigen::Vector3d ecef_pos = PosLla2Ecef(lla);
+
+  return PosEcef2Ned(ecef_pos, origin);
+}
+
+Eigen::Vector3d PosLla2Enu(const Eigen::Vector3d& lla, const Eigen::Vector3d& origin) {
+  Eigen::Vector3d ecef_pos = PosLla2Ecef(lla);
+
+  return PosEcef2Enu(ecef_pos, origin);
+}
+
+Eigen::Matrix3d rotateLLaToEcef(const Eigen::Vector3d& lla, const Eigen::Matrix3d& Rlla) {
+  Eigen::Matrix3d Recef;                            // output covariance matrix
+  Eigen::Matrix3d C = Eigen::Matrix3d::Identity();  // lla to ecef rotation matrix
 
   double lat, lon;
 
-  lat = lla[0] * M_PI / 180.0;
-  lon = lla[1] * M_PI / 180.0;
+  lat = lla(0) * M_PI / 180.0;
+  lon = lla(1) * M_PI / 180.0;
 
   C(0, 0) = -std::sin(lat) * std::cos(lon);
   C(0, 1) = -std::sin(lon);
@@ -132,7 +192,27 @@ Eigen::Vector3d lla2EcefVel(const Eigen::Vector3d& v_ned, const Eigen::Vector3d&
   C(2, 1) = 0;
   C(2, 2) = -std::sin(lat);
 
-  return C * v_ned;
+  Recef = C * Rlla * C.transpose();
+
+  return Recef;
+}
+
+Eigen::Matrix3d dcmEcef2Ned(const Eigen::Matrix3d& C_be, const Eigen::Vector3d& origin) {
+  Eigen::Matrix3d C_ne = dcmLla2Ecef(origin);
+
+  return C_ne.transpose() * C_be;
+}
+
+Eigen::Matrix3d dcmEcef2Enu(const Eigen::Matrix3d& C_be, const Eigen::Vector3d& origin) {
+  Eigen::Matrix3d C_bn = dcmEcef2Ned(C_be, origin);
+
+  Eigen::Matrix3d C_ned_enu = Eigen::Matrix3d::Zero();
+
+  C_ned_enu(0, 1) = 1.0;
+  C_ned_enu(1, 0) = 1.0;
+  C_ned_enu(2, 2) = -1.0;
+
+  return C_ned_enu * C_bn;
 }
 
 double transverseRadiusOfCurvature(const double& lat) {

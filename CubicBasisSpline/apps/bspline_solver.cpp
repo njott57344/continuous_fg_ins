@@ -159,7 +159,8 @@ int main(int argc, char** argv) {
   meas_ecef.reserve(rcvr_a.size());
   for (const auto& m : rcvr_a) {
     meas_times.push_back(ns_to_sec(m.stamp_ns));
-    meas_ecef.push_back(CubicBasisSpline::lla2Ecef({m.position[0], m.position[1], m.position[2]}));
+    meas_ecef.push_back(
+        CubicBasisSpline::PosLla2Ecef({m.position[0], m.position[1], m.position[2]}));
   }
 
   auto nedToEcef = [](double lat, double lon) {
@@ -209,14 +210,14 @@ int main(int argc, char** argv) {
       if (!valid_stencil(idx_t, num_ctrl_pts)) continue;
 
       const Eigen::Vector3d lla_pos{current.position[0], current.position[1], current.position[2]};
-      const Eigen::Vector3d ecef_pos = CubicBasisSpline::lla2Ecef(lla_pos);
+      const Eigen::Vector3d ecef_pos = CubicBasisSpline::PosLla2Ecef(lla_pos);
 
       const Eigen::Matrix3d lla_cov = diag3_from_cov36(current.pose_cov, 1.0);
       const Eigen::Matrix3d ecef_cov_p = CubicBasisSpline::rotateLLaToEcef(lla_pos, lla_cov);
 
       const Eigen::Vector3d ned_vel{current.linear_velocity[0], current.linear_velocity[1],
                                     current.linear_velocity[2]};
-      const Eigen::Vector3d ecef_vel = CubicBasisSpline::lla2EcefVel(ned_vel, lla_pos);
+      const Eigen::Vector3d ecef_vel = CubicBasisSpline::VelNed2Ecef(ned_vel, lla_pos);
 
       auto gnss_noise = gtsam::noiseModel::Diagonal::Sigmas(
           (gtsam::Vector(6) << std::sqrt(std::max(1e-6, ecef_cov_p(0, 0))),
