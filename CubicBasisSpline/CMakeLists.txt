@@ -6,6 +6,8 @@ endif()
 
 project(CubicBasisSpline VERSION 0.1.0 LANGUAGES CXX)
 
+enable_testing()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -16,6 +18,7 @@ include(FetchContent)
 
 find_package(Eigen3 3.4 REQUIRED)
 find_package(GTSAM REQUIRED)
+find_package(GTest REQUIRED)
 
 option(BUILD_EXAMPLE "Build main executable" OFF)
 option(BUILD_VIEWER "Include rerun viewer and make the bspline viewer" OFF)
@@ -80,6 +83,24 @@ if(BUILD_SPLINE_IO)
     PUBLIC
       CUBIC_BASIS_SPLINE_HAS_MCAP_IO
   )
+endif()
+
+if(BUILD_TESTS)
+
+
+  add_executable(unit_tests 
+      apps/unit_tests.cpp
+  )
+
+  target_link_libraries(unit_tests
+    PRIVATE
+      GTest::gtest
+      GTest::gtest_main
+      ${PROJECT_NAME}::${PROJECT_NAME}
+  )
+
+  add_test(NAME unit_tests COMMAND unit_tests)
+
 endif()
 
 install(TARGETS ${PROJECT_NAME}

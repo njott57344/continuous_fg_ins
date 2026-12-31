@@ -4,28 +4,11 @@
     "type": "split",
     "children": [
       {
-        "id": "dcd292129e5b4674",
+        "id": "09f68634276d3507",
         "type": "tabs",
         "children": [
           {
-            "id": "7fd6efa13a8e9b4d",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "NavUtiils.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": null,
-                "propertiesDisplay": null,
-                "inlineTitle": null
-              },
-              "icon": "lucide-file",
-              "title": "NavUtiils"
-            }
-          },
-          {
-            "id": "da128d38aebac42d",
+            "id": "f50fae0a9e67a66c",
             "type": "leaf",
             "state": {
               "type": "markdown",
@@ -41,8 +24,7 @@
               "title": "NavUtiils"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "vertical"
@@ -209,11 +191,11 @@
       "bases:Create new base": false
     }
   },
-  "active": "da128d38aebac42d",
+  "active": "f50fae0a9e67a66c",
   "lastOpenFiles": [
+    "CubicSplineFactors.md",
     "NavUtiils.md",
     "CubicBasisSpline.md",
-    "CubicSplineFactors.md",
     "Untitled 1",
     "Untitled"
   ]
