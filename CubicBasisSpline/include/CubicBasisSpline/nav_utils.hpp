@@ -137,6 +137,12 @@ Eigen::Matrix3d dcmEcef2Ned(const Eigen::Matrix3d& C_be, const Eigen::Vector3d& 
 /// @return dcm body TO ENU
 Eigen::Matrix3d dcmEcef2Enu(const Eigen::Matrix3d& C_be, const Eigen::Vector3d& origin);
 
+/// @brief take a body to nav DCM and rotate it into a body to ecef dcm
+/// @param C_bn body to nav frame DCM
+/// @param origin lat,lon,alt origin of local tangent frame [rad,rad,m]
+/// @return dcm body to ECEF
+Eigen::Matrix3d dcmNed2Ecef(const Eigen::Matrix3d& C_bn, const Eigen::Vector3d& origin);
+
 Eigen::Matrix3d rotateLLaToEcef(const Eigen::Vector3d& lla, const Eigen::Matrix3d& Rlla);
 
 Eigen::Vector3d ecefSomiglianaGravity(const Eigen::Vector3d& ecef_pos);

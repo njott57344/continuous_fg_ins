@@ -215,6 +215,12 @@ Eigen::Matrix3d dcmEcef2Enu(const Eigen::Matrix3d& C_be, const Eigen::Vector3d& 
   return C_ned_enu * C_bn;
 }
 
+Eigen::Matrix3d dcmNed2Ecef(const Eigen::Matrix3d& C_bn, const Eigen::Vector3d& origin) {
+  Eigen::Matrix3d C_ne = dcmLla2Ecef(origin);
+
+  return C_ne * C_bn;
+}
+
 double transverseRadiusOfCurvature(const double& lat) {
   double denom = 1 - CubicBasisSpline::e2 * pow(sin(lat), 2);
   return CubicBasisSpline::Ro / sqrt(denom);

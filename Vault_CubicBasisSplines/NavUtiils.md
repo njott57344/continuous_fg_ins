@@ -9,6 +9,9 @@ Currently [[CubicBasisSpline]] contains all it's own frame transformations. This
 - We probably want the ability to get the position, velocity, orientation of the nav point in any of the 4 frames by stringing together frame transforms. We will start with ECEF and LLA as these are "global". 
 - I ignore quaternions as a thing for now.
 
+## Unit Testing
+As this piece is fundamentally important, and easy to test if it is right or wrong, I will implement unit tests for each of the nav_util functions. We will take a test state and try rotating them and then compare the output of nav_utils to what is should be, within tolerance. I will only test assuming the units are all correct, if someone uses the wrong units, that isn't my problem lol.
+
 ## Tasks
 
 - [x] ECEF to LLA Pos and Vel
@@ -29,7 +32,29 @@ Currently [[CubicBasisSpline]] contains all it's own frame transformations. This
 	- [x] LLA to ENU
 	- [x] ENU to  LLA
 	- [x] NED to LLA
-- [ ] Body to Nav to Body to ECEF DCM
-- [ ] Miscellaneous
+- [x] Body to Nav to Body to ECEF DCM
+- [x] Miscellaneous
 	- [x] Rotation Matrix lla to ecef
 	- [x] NED to ENU
+- [ ] Unit Testing
+	- [ ] dcmLla2Ecef
+	- [ ] Ned2Enu
+	- [ ] Enu2Ned
+	- [ ] PosEcef2Lla
+	- [ ] VelEcef2Ned
+	- [ ] VelEcef2Enu
+	- [ ] PosLla2Ecef
+	- [ ] VelNed2Ecef
+	- [ ] VelEnu2Ecef
+	- [ ] PosEcef2Ned
+	- [ ] PosEcef2Enu
+	- [ ] PosEcef2Enu
+	- [ ] PosNed2Ecef
+	- [ ] PosEnu2Ecef
+	- [ ] PosNed2Lla
+	- [ ] PosEnu2Lla
+	- [ ] PosLla2Ned
+	- [ ] PosLla2Enu
+	- [ ] dcmEcef2Ned
+	- [ ] dcmEcef2Enu
+	- [ ] dcmNed2Ecef
